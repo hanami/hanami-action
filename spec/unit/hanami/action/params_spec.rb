@@ -154,6 +154,31 @@ RSpec.describe Hanami::Action::Params do
               expect(response.body).to eq([%({id: 23})])
             end
           end
+
+          it "gives route params precedence over the same param in the query string" do
+            env = Rack::MockRequest.env_for("/?id=42", method: "PATCH", input: "")
+            env["router.params"] = {id: "23"}
+
+            response = action.call(env)
+
+            expect(response[:params][:id]).to eq(23)
+            expect(response[:params].raw).not_to have_key("id")
+          end
+
+          it "gives route params precedence over the same param in a form body" do
+            env = Rack::MockRequest.env_for(
+              "/",
+              method: "PATCH",
+              "CONTENT_TYPE" => "application/x-www-form-urlencoded",
+              input: "id=42"
+            )
+            env["router.params"] = {id: "23"}
+
+            response = action.call(env)
+
+            expect(response[:params][:id]).to eq(23)
+            expect(response[:params].raw).not_to have_key("id")
+          end
         end
       end
 

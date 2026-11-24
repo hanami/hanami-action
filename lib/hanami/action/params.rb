@@ -350,7 +350,7 @@ module Hanami
 
         if env.key?(Action::RACK_INPUT)
           result.merge! ::Rack::Request.new(env).params
-          result.merge! _router_params
+          _merge_params(result, _router_params)
         else
           result.merge! _router_params(env)
           env[Action::REQUEST_METHOD] ||= Action::DEFAULT_REQUEST_METHOD
@@ -363,6 +363,23 @@ module Hanami
       # @api private
       def _router_params(fallback = {})
         env.fetch(ROUTER_PARAMS, fallback)
+      end
+
+      # Merges params, replacing any existing value for the same key, whether it was stored with
+      # a String or a Symbol key. Route params have Symbol keys while the others have String keys,
+      # so without this a query or form param could sit alongside the route param it was meant to
+      # be overridden by, and a contract would read the query or form value instead.
+      #
+      # @api private
+      def _merge_params(result, params)
+        params.each do |key, value|
+          if key.is_a?(Symbol)
+            result.delete(key.name)
+          elsif key.valid_encoding?
+            result.delete(key.to_sym)
+          end
+          result[key] = value
+        end
       end
     end
   end
