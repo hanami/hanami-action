@@ -162,7 +162,7 @@ RSpec.describe Hanami::Action::Params do
             response = action.call(env)
 
             expect(response[:params][:id]).to eq(23)
-            expect(response[:params].raw).not_to have_key("id")
+            expect(response[:params].raw).to include("id" => "23", id: "23")
           end
 
           it "gives route params precedence over the same param in a form body" do
@@ -177,7 +177,7 @@ RSpec.describe Hanami::Action::Params do
             response = action.call(env)
 
             expect(response[:params][:id]).to eq(23)
-            expect(response[:params].raw).not_to have_key("id")
+            expect(response[:params].raw).to include("id" => "23", id: "23")
           end
         end
       end
