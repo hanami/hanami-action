@@ -272,6 +272,14 @@ module Hanami
     # @api private
     ROUTER_PARAMS = "router.params"
 
+    # The key that returns the path params from the Rack env, as set by Hanami Router.
+    #
+    # Unlike {ROUTER_PARAMS}, this holds only params from the request path, never from the query
+    # string or body.
+    #
+    # @api private
+    ROUTER_PATH_PARAMS = "router.path_params"
+
     # Default HTTP request method for Rack env
     #
     # @since 2.0.0

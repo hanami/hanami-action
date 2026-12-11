@@ -9,13 +9,39 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
+- Add `Params#path`, `Params#query` and `Params#body`, to read the raw params from each source on its own, as frozen hashes with symbol keys, before any validation. Use these when the same param name can come from more than one place. `Params#path` requires hanami-router 3.1, and is empty with earlier versions. (@timriley in #538)
+
+  ```ruby
+  # Route: patch "/books/:id"
+  # Request: PATCH /books/1?page=2, with the JSON body {"title": "Dune"}
+  request.params.path  # => {id: "1"}
+  request.params.query # => {page: "2"}
+  request.params.body  # => {title: "Dune"}
+  ```
+
 ### Changed
+
+- Read path params from Hanami Router's new `env["router.path_params"]`, and give them precedence over body and query string params, whatever their type. A nil path param, from an optional segment that does not match (such as `(.:format)`), is skipped, so it does not erase a body or query string param of the same name. Before, the router gave path params mixed with query string and form params, so a path param could be told apart only by its String value. With hanami-router 3.0, which does not set `router.path_params`, String values in the router's params are still treated as path params, as in 3.0.3. (@timriley in #538)
+- When the same param is in both the query string and the request body, use the body value, for flat params as well as nested ones, and for every kind of body. The order is now: path params, then body params, then query string params. (@timriley in #538)
+
+  Before, in 3.0.3, the query string value was used for flat params, and also for nested params when the body was a form. Only a nested param in a parsed body (such as JSON) used the body value.
+
+  With hanami-router 3.0, a query string param with a String value still takes precedence over the body, as in 3.0.3. This is a side effect of how path params are detected with that version (see above).
+
+  For a nested param, the body value replaces the whole query string value. The two are not merged:
+
+  ```ruby
+  # Request: PATCH /books/1?book[author]=Herbert, with the JSON body {"book": {"title": "Dune"}}
+  request.params[:book] # => {title: "Dune"}
+  ```
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Detect a form body whatever the case of its content type, such as `Application/X-WWW-Form-Urlencoded`. Before, the body of such a request was not read into params. Its values were in params only if Hanami Router copied them into its own params, and then a query string param of the same name took precedence over them. With hanami-router 3.0, a query string param with a String value still takes precedence. (@timriley in #538)
 
 ### Security
 
