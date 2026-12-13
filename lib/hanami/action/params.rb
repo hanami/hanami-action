@@ -432,9 +432,9 @@ module Hanami
 
         # Merge from lowest to highest precedence: query string, then body, then path params.
         #
-        # Hanami Router also copies the query string and form body into router params (with the
-        # query string taking precedence), and middleware may add its own params there. Merge
-        # these first, so the query string and body below override them in the right order.
+        # Hanami Router also copies the query string and body params into router params, and
+        # middleware may add its own params there. Merge these first, so the query string and
+        # body below override them in the right order.
         _merge_params(result, env[ROUTER_PARAMS])
         _merge_params(result, sources.query)
         _merge_params(result, sources.body)
@@ -500,7 +500,7 @@ module Hanami
       end
 
       # Query string, form body, and body params have String keys, while router params have Symbol
-      # keys. Hanami Router also copies query and form params into the router params, so the same
+      # keys. Hanami Router also copies query and body params into the router params, so the same
       # param is often present under both keys. Both must hold the value merged last, or a path
       # param would not override a query or body param of the same name wherever it is read.
       def _merge_params(result, params)
