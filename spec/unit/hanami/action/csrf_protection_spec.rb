@@ -81,6 +81,31 @@ RSpec.describe Hanami::Action::CSRFProtection do
         end
       end
 
+      context "array CSRF token in request param" do
+        let(:request) { super().merge("_csrf_token" => [session_token]) }
+
+        it "rejects the request" do
+          expect { response }.to raise_error Hanami::Action::InvalidCSRFTokenError
+        end
+      end
+
+      context "hash CSRF token in request param" do
+        let(:request) { super().merge("_csrf_token" => {"x" => session_token}) }
+
+        it "rejects the request" do
+          expect { response }.to raise_error Hanami::Action::InvalidCSRFTokenError
+        end
+      end
+
+      context "non-string CSRF token in session" do
+        let(:session_token) { ["abc123"] }
+        let(:request) { super().merge("_csrf_token" => "abc123") }
+
+        it "rejects the request" do
+          expect { response }.to raise_error Hanami::Action::InvalidCSRFTokenError
+        end
+      end
+
       context "CSRF checks skipped" do
         subject(:action) {
           Class.new(Hanami::Action) {
