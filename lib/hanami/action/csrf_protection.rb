@@ -140,9 +140,16 @@ module Hanami
       # @api private
       def invalid_csrf_token?(req, res)
         return false unless verify_csrf_token?(req, res)
+        return true if missing_csrf_token?(req, res)
 
-        missing_csrf_token?(req, res) ||
-          !::Rack::Utils.secure_compare(req.session[CSRF_TOKEN], request_csrf_token(req))
+        session_token = req.session[CSRF_TOKEN]
+        request_token = request_csrf_token(req)
+
+        # Params can give an Array or Hash (such as from `_csrf_token[]=x`). These can never be a
+        # valid token, and would make the comparison below raise an error.
+        return true unless session_token.is_a?(String) && request_token.is_a?(String)
+
+        !::Rack::Utils.secure_compare(session_token, request_token)
       end
 
       # Verify the CSRF token was passed in params.

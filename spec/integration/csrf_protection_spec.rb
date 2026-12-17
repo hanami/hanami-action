@@ -46,6 +46,14 @@ RSpec.describe "CSRF protection integration" do
     expect { post_form("_csrf_token=non-matching") }.to raise_error Hanami::Action::InvalidCSRFTokenError
   end
 
+  it "rejects an array CSRF token in a routed form body" do
+    expect { post_form("_csrf_token[]=#{session_token}") }.to raise_error Hanami::Action::InvalidCSRFTokenError
+  end
+
+  it "rejects a hash CSRF token in a routed form body" do
+    expect { post_form("_csrf_token[x]=#{session_token}") }.to raise_error Hanami::Action::InvalidCSRFTokenError
+  end
+
   it "keeps form params under String keys in raw params, with route params taking precedence" do
     post_form("_csrf_token=#{session_token}&id=99&name=Klimt")
 

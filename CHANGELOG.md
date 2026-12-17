@@ -42,6 +42,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 ### Fixed
 
 - Detect a form body whatever the case of its content type, such as `Application/X-WWW-Form-Urlencoded`. Before, the body of such a request was not read into params. Its values were in params only if Hanami Router copied them into its own params, and then a query string param of the same name took precedence over them. With hanami-router 3.0, a query string param with a String value still takes precedence. (@timriley in #538)
+- Reject a CSRF token that is not a string (such as an array or hash from a form body like `_csrf_token[]=x`) as an invalid token. Before, the token check raised a `NoMethodError`, so `#handle_invalid_csrf_token` was not called and the session was not reset. This was not a security issue: the request was still rejected before the action ran. This was not a security issue: the request was still rejected before the action ran. (@timriley in #539)
 
 ### Security
 
