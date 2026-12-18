@@ -2,14 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Break Versioning](https://www.taoensso.com/break-versioning).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Break Versioning](https://www.taoensso.com/break-versioning).
 
 ## [Unreleased]
 
 ### Added
 
-- Add `Params#path`, `Params#query` and `Params#body`, to read the raw params from each source on its own, as frozen hashes with symbol keys, before any validation. Use these when the same param name can come from more than one place. `Params#path` requires hanami-router 3.1, and is empty with earlier versions. (@timriley in #538)
+- `Hanami::Action::Stream`, a lazy response body. Assign a stream to `Response#body=` to send a response in chunks instead of buffering it. Give it an enumerable of String chunks or a block that writes chunks, and an optional `length:`. (@timriley in #530)
+- `Response#stream`, a convenience method for making a `Stream` and assigning it to the body: `response.stream { |out| out << chunk }`. Give it an enumerable of String chunks or a block, just like `Stream` itself. (@timriley in #530)
+
+  ```ruby
+  def handle(request, response)
+    response.stream do |out|
+      records.each_slice(500) { |batch| out << serialize(batch) }
+    end
+  end
+  ```
+- `Hanami::Action::StreamError`, raised when a stream chunk is not a String, or when a stream that is already closed is sent again. (@timriley in #530)
+- `Params#path`, `Params#query` and `Params#body`, to read the raw params from each source on its own, as frozen hashes with symbol keys, before any validation. Use these when the same param name can come from more than one place. `Params#path` requires hanami-router 3.1, and is empty with earlier versions. (@timriley in #538)
 
   ```ruby
   # Route: patch "/books/:id"
@@ -18,10 +28,16 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
   request.params.query # => {page: "2"}
   request.params.body  # => {title: "Dune"}
   ```
+- Support for callbacks using ordinary objects that respond to `call`; previously, only `#to_proc` objects were accepted. This requires hanami-utils 3.1. (@ziggythehamster in #528, via hanami/hanami-utils#421)
 
 ### Changed
 
-- Read path params from Hanami Router's new `env["router.path_params"]`, and give them precedence over body and query string params, whatever their type. A nil path param, from an optional segment that does not match (such as `(.:format)`), is skipped, so it does not erase a body or query string param of the same name. Before, the router gave path params mixed with query string and form params, so a path param could be told apart only by its String value. With hanami-router 3.0, which does not set `router.path_params`, String values in the router's params are still treated as path params, as in 3.0.3. (@timriley in #538)
+- Requests with a body that cannot be parsed now respond with 400 Bad Request by default, instead of raising `Hanami::Action::BodyParsingError` (which typically becomes a 500). To handle these differently, use `config.handle_exception Hanami::Action::BodyParsingError => :your_handler`. (@cllns in #531)
+- Requests with a query string or form body that cannot be parsed into params now get a 400 Bad Request response by default. This covers conflicting param types (such as `?a=1&a[b]=2`), invalid percent-encoding, params that exceed Rack's limits (too many, too deeply nested, or too large), and param names that are not valid UTF-8. The underlying errors are wrapped in a new `Hanami::Action::ParamsParsingError`, raised once the request and response are built, so it can be handled with `config.handle_exception` like any other exception. (@cllns in #532)
+- **Possibly breaking:** The default for `config.handled_exceptions` is now `{Hanami::Action::BodyParsingError => 400, Hanami::Action::ParamsParsingError => 400}`. If you assign a new hash with `config.handled_exceptions = {...}`, you replace these defaults, and body and params parsing errors are raised again (which typically becomes a 500). Use `config.handle_exception` to add to the defaults instead. (@cllns in #531, #532)
+- For actions with `config.formats` set, the 406 Not Acceptable and 415 Unsupported Media Type checks now run before body and params parsing errors are raised. A request with a media type the action does not accept now gets a 406 or 415 even when its body cannot be parsed, instead of a 400. (@timriley in #532)
+- Any other exception raised while parsing the body or building params, such as an exception inside a contract, is now raised once the request and response are built. It still goes through `config.handle_exception` and is written to `rack.errors` like any other exception. Before, exception handling failed with a `NoMethodError`, which hid the original error. (@timriley in #532)
+- Read path params from Hanami Router's new `env["router.path_params"]`, and give them precedence over body and query string params, whatever their type. A nil path param from an optional segment that does not match (such as `(.:format)`) is skipped, so it does not erase a body or query string param of the same name. Before, the router gave path params mixed with query string and form params, so a path param could be told apart only by its String value. With hanami-router 3.0, which does not set `router.path_params`, String values in the router's params are still treated as path params, as in 3.0.3. This replaces the route param precedence fixes from 3.0.2 and 3.0.3. (@timriley in #538)
 - When the same param is in both the query string and the request body, use the body value, for flat params as well as nested ones, and for every kind of body. The order is now: path params, then body params, then query string params. (@timriley in #538)
 
   Before, in 3.0.3, the query string value was used for flat params, and also for nested params when the body was a form. Only a nested param in a parsed body (such as JSON) used the body value.
@@ -34,6 +50,12 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
   # Request: PATCH /books/1?book[author]=Herbert, with the JSON body {"book": {"title": "Dune"}}
   request.params[:book] # => {title: "Dune"}
   ```
+- **Possibly breaking:** Params contracts receive params with symbol keys instead of string keys. This ensures that keys nested in a hash that the contract does not describe stay as symbols, like the rest of the params. (@rafayqayyum in #533)
+- **Possibly breaking:** `Response#body=` raises `Hanami::Action::InvalidBodyError` when given any object that responds to `#each`, such as an Array, a Hash or an Enumerator. Previously it sent the `#inspect` output of that object to the client. Wrap chunks in a `Hanami::Action::Stream` (or use `Response#stream`), or join them into a String. (@timriley in #530)
+- `send_file` and `unsafe_send_file` stream the file to the client, instead of reading the whole file into memory before responding. (@timriley in #530)
+- `Response#write` raises `Hanami::Action::InvalidBodyError` when the body is a `Stream`, rather than quietly buffering the whole stream. (@timriley in #530)
+- `Response#body=` closes the body it replaces, so that a discarded stream releases whatever it holds open. (@timriley in #530)
+- Speed up `Accept` header negotiation by looking up non-wildcard media types directly instead of comparing each one against every known media type. (@parndt in #534)
 
 ### Deprecated
 
@@ -42,38 +64,19 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 ### Fixed
 
 - Detect a form body whatever the case of its content type, such as `Application/X-WWW-Form-Urlencoded`. Before, the body of such a request was not read into params. Its values were in params only if Hanami Router copied them into its own params, and then a query string param of the same name took precedence over them. With hanami-router 3.0, a query string param with a String value still takes precedence. (@timriley in #538)
-- Reject a CSRF token that is not a string (such as an array or hash from a form body like `_csrf_token[]=x`) as an invalid token. Before, the token check raised a `NoMethodError`, so `#handle_invalid_csrf_token` was not called and the session was not reset. This was not a security issue: the request was still rejected before the action ran. This was not a security issue: the request was still rejected before the action ran. (@timriley in #539)
+- `params.raw` is no longer frozen for a request with no params. Before, it was frozen only when it was empty, so code that changed `params.raw` raised `FrozenError` only for requests with no params. (@timriley in #538)
+- Reject a CSRF token that is not a string (such as an array or hash from a form body like `_csrf_token[]=x`) as an invalid token. Before, the token check raised a `NoMethodError`, so `#handle_invalid_csrf_token` was not called and the session was not reset. This was not a security issue: the request was still rejected before the action ran. (@timriley in #539)
+- Assigning a body before `send_file` no longer sends `content-length: 0` alongside the file. (@timriley in #530)
 
 ### Security
 
-[Unreleased]: https://github.com/hanami/hanami-action/compare/v3.1.0.rc1...HEAD
+[Unreleased]: https://github.com/hanami/hanami-action/compare/v3.0.0...main
 
 ## [3.1.0.rc1] - 2026-11-27
 
-### Added
+Pre-release. All changes are included in the 3.1.0 notes above. See the [3.1.0.rc1 CHANGELOG](https://github.com/hanami/hanami-action/blob/v3.1.0.rc1/CHANGELOG.md) for the notes as released.
 
-- `Hanami::Action::Stream`, a lazy response body. Assign a stream to `Response#body=` to send a response in chunks instead of buffering it. (@timriley in #530)
-- `Response#stream`, a convenience method for making a `Stream` and assigning it to the body: `response.stream { |out| out << chunk }`. Give it an enumerable of String chunks or a block, just like `Stream` itself. (@timriley in #530)
-- Support for callbacks using ordinary objects that respond to `call`; previously, only `#to_proc` objects were accepted. (@ziggythehamster in #528, via hanami/hanami-utils#420)
-
-### Changed
-
-- `Response#body=` raises `Hanami::Action::InvalidBodyError` when given an object that responds to `#each`, such as an Array or an Enumerator. Previously it sent the `#inspect` output of that object to the client. Wrap chunks in a `Hanami::Action::Stream` instead. (@timriley in #530)
-- `Response#write` raises `Hanami::Action::InvalidBodyError` when the body is a `Stream`, rather than quietly buffering the whole stream. (@timriley in #530)
-- `Response#body=` closes the body it replaces, so that a discarded stream releases whatever it holds open. (@timriley in #530)
-- Requests with a body that cannot be parsed now respond with 400 Bad Request by default, instead of raising `Hanami::Action::BodyParsingError` (which typically becomes a 500). To handle these differently, use `config.handle_exception Hanami::Action::BodyParsingError => :your_handler`. (@cllns in #531)
-- Requests with a query string or form body that cannot be parsed into params now get a 400 Bad Request response by default. This covers conflicting param types (such as `?a=1&a[b]=2`), invalid percent-encoding, params that exceed Rack's limits (too many, too deeply nested, or too large), and (for actions without a contract) param names that are not valid UTF-8. The underlying errors are wrapped in a new `Hanami::Action::ParamsParsingError`, raised once the request and response are built, so it can be handled with `config.handle_exception` like any other exception. (@cllns in #532)
-- For actions with `config.formats` set, the 406 Not Acceptable and 415 Unsupported Media Type checks now run before body and params parsing errors are raised. A request with a media type the action does not accept now gets a 406 or 415 even when its body cannot be parsed, instead of a 400. (@timriley in #532)
-- Any other exception raised while parsing the body or building params, such as an exception inside a contract, is now raised once the request and response are built. It goes through `config.handle_exception` and is written to `rack.errors` like any other exception. Before, exception handling failed with a `NoMethodError`, which hid the original error. (@timriley in #532)
-- Speed up `Accept` header negotiation by looking up non-wildcard media types directly instead of comparing each one against every known media type. (@parndt in #534)
-
-### Fixed
-
-- Params contracts receive params with symbol keys instead of string keys. This ensures that keys nested in a hash that the contract does not describe stay as symbols, like the rest of the params. (@rafayqayyum in #533)
-- `send_file` and `unsafe_send_file` no longer read the whole file into memory before responding. (@timriley in #530)
-- Assigning a body before `send_file` no longer sends `content-length: 0` alongside the file. (@timriley in #530)
-
-[3.1.0.rc1]: https://github.com/hanami/hanami-action/compare/v3.0.3...v3.1.0.rc1
+[3.1.0.rc1]: https://github.com/hanami/hanami-action/compare/v3.0.0...v3.1.0.rc1
 
 ## [3.0.3] - 2026-11-25
 
@@ -210,6 +213,18 @@ Adding an improvement that was originally intended for 3.0.0.
   ```
 
 [3.0.0.rc1]: https://github.com/hanami/hanami-action/compare/v2.3.2...v3.0.0.rc1
+
+## [2.3.3] - 2026-12-02
+
+### Fixed
+
+- Accept the CSRF token from a form body in routed requests. With the fix for GHSA-55j2-5pph-56mv alone, the String keys of query string and form body params were dropped from `params.raw` when Hanami Router also gave them as route params, so CSRF protection could not find `_csrf_token` and rejected every form submission. Both keys are now kept, with the same value. (@parndt in #537)
+
+### Security
+
+- Give route params precedence over query string and form body params with the same name in actions with a contract. Route params have Symbol keys and the others have String keys, so both were kept and the contract read the query or form value, letting `?id=2` override the `:id` in `/users/1`. (@parndt in GHSA-55j2-5pph-56mv)
+
+[2.3.3]: https://github.com/hanami/hanami-action/compare/v2.3.2...v2.3.3
 
 ## [2.3.2] - 2026-06-12
 
