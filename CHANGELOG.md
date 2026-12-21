@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+[Unreleased]: https://github.com/hanami/hanami-action/compare/v3.1.0...main
+
+## [3.1.0] - 2026-12-21
+
+### Added
+
 - `Hanami::Action::Stream`, a lazy response body. Assign a stream to `Response#body=` to send a response in chunks instead of buffering it. Give it an enumerable of String chunks or a block that writes chunks, and an optional `length:`. (@timriley in #530)
 - `Response#stream`, a convenience method for making a `Stream` and assigning it to the body: `response.stream { |out| out << chunk }`. Give it an enumerable of String chunks or a block, just like `Stream` itself. (@timriley in #530)
 
@@ -57,10 +73,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `Response#body=` closes the body it replaces, so that a discarded stream releases whatever it holds open. (@timriley in #530)
 - Speed up `Accept` header negotiation by looking up non-wildcard media types directly instead of comparing each one against every known media type. (@parndt in #534)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Detect a form body whatever the case of its content type, such as `Application/X-WWW-Form-Urlencoded`. Before, the body of such a request was not read into params. Its values were in params only if Hanami Router copied them into its own params, and then a query string param of the same name took precedence over them. With hanami-router 3.0, a query string param with a String value still takes precedence. (@timriley in #538)
@@ -68,9 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Reject a CSRF token that is not a string (such as an array or hash from a form body like `_csrf_token[]=x`) as an invalid token. Before, the token check raised a `NoMethodError`, so `#handle_invalid_csrf_token` was not called and the session was not reset. This was not a security issue: the request was still rejected before the action ran. (@timriley in #539)
 - Assigning a body before `send_file` no longer sends `content-length: 0` alongside the file. (@timriley in #530)
 
-### Security
-
-[Unreleased]: https://github.com/hanami/hanami-action/compare/v3.0.0...main
+[3.1.0]: https://github.com/hanami/hanami-action/compare/v3.0.0...v3.1.0
 
 ## [3.1.0.rc1] - 2026-11-27
 
