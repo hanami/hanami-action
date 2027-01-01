@@ -63,15 +63,7 @@ RSpec.describe "Body parsing", :app_integration do
         config.formats.accept :html
 
         def handle(req, res)
-          upload = req.params[:upload]
-          # Rack 3 returns hash with :tempfile, Rack 2 returns file-like object
-          if upload.is_a?(Hash) && upload[:tempfile]
-            res.body = "File: #{upload[:tempfile].read}"
-          elsif upload.respond_to?(:read)
-            res.body = "File: #{upload.read}"
-          else
-            res.body = "No file"
-          end
+          res.body = "File: #{req.params[:upload][:tempfile].read}"
         end
       end
 

@@ -43,13 +43,13 @@ HTTP_TEST_STATUSES = {
   410 => "Gone",
   411 => "Length Required",
   412 => "Precondition Failed",
-  413 => Hanami::Action.rack_3? ? "Content Too Large" : "Payload Too Large",
+  413 => "Content Too Large",
   414 => "URI Too Long",
   415 => "Unsupported Media Type",
   416 => "Range Not Satisfiable",
   417 => "Expectation Failed",
   421 => "Misdirected Request",
-  422 => Hanami::Action.rack_3? ? "Unprocessable Content" : "Unprocessable Entity",
+  422 => "Unprocessable Content",
   423 => "Locked",
   424 => "Failed Dependency",
   425 => "Too Early",
@@ -57,7 +57,7 @@ HTTP_TEST_STATUSES = {
   428 => "Precondition Required",
   429 => "Too Many Requests",
   431 => "Request Header Fields Too Large",
-  451 => Hanami::Action.rack_3? ? "Unavailable For Legal Reasons" : "Unavailable for Legal Reasons",
+  451 => "Unavailable For Legal Reasons",
   500 => "Internal Server Error",
   501 => "Not Implemented",
   502 => "Bad Gateway",
@@ -68,15 +68,6 @@ HTTP_TEST_STATUSES = {
   507 => "Insufficient Storage",
   508 => "Loop Detected",
   511 => "Network Authentication Required"
-}.tap { |hsh|
-  unless Hanami::Action.rack_3?
-    # These codes in Rack 2 were removed for Rack 3.
-    hsh.update(
-      306 => "(Unused)",
-      509 => "Bandwidth Limit Exceeded",
-      510 => "Not Extended"
-    )
-  end
 }.freeze
 HTTP_TEST_STATUSES_WITHOUT_BODY = (((100..199).to_a << 204 << 304) & HTTP_TEST_STATUSES.keys).freeze
 
@@ -1305,8 +1296,7 @@ module HeadTest
       private
 
       def keep_response_header?(header)
-        # TODO: remove downcase once we drop Rack 2 support
-        super || header.downcase == "x-rate-limit"
+        super || header == "x-rate-limit"
       end
     end
   end
