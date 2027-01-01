@@ -51,15 +51,7 @@ RSpec.describe Hanami::Action::BodyParser::MultipartForm, ".call" do
     expect(result).to have_key("upload")
     upload = result["upload"]
 
-    # Rack 3 returns a hash with :tempfile key
-    if upload.is_a?(Hash)
-      expect(upload[:tempfile]).to respond_to(:read)
-      expect(upload[:tempfile].read).to eq(file_content)
-    else
-      # Rack 2 compatibility
-      expect(upload).to respond_to(:read)
-      expect(upload.read).to eq(file_content)
-    end
+    expect(upload[:tempfile].read).to eq(file_content)
   end
 
   it "raises BodyParsingError on invalid multipart data" do

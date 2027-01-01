@@ -87,19 +87,9 @@ RSpec.describe Hanami::Http::Status do
     end
   end
 
-  context "Rack 2", rack: "< 3" do
-    it "handles the 422 rename gracefully" do
-      expect(status.for_code(:unprocessable_content)).to eq([422, "Unprocessable Entity"])
-      expect(status.lookup(:unprocessable_content)).to eq(422)
-      expect(status.message_for(:unprocessable_content)).to eq("Unprocessable Entity")
-    end
-  end
-
-  context "Rack 3", rack: ">= 3" do
-    it "handles the 422 rename gracefully" do
-      expect(status.for_code(:unprocessable_entity)).to eq([422, "Unprocessable Content"])
-      expect(status.lookup(:unprocessable_entity)).to eq(422)
-      expect(status.message_for(:unprocessable_entity)).to eq("Unprocessable Content")
-    end
+  it "handles the 422 rename gracefully" do
+    expect(status.for_code(:unprocessable_entity)).to eq([422, "Unprocessable Content"])
+    expect(status.lookup(:unprocessable_entity)).to eq(422)
+    expect(status.message_for(:unprocessable_entity)).to eq("Unprocessable Content")
   end
 end

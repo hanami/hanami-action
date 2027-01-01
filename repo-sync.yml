@@ -3,16 +3,14 @@ name:
   constant: Hanami::Action
   title: Hanami Action
 github_org: hanami
-ci:
-  matrix:
-    rack: ["~> 2.0", "~> 3.0"]
 gemspec:
   authors: ["Hanakai team"]
   email: ["info@hanakai.org"]
   summary: "Complete, fast and testable actions for Rack and Hanami"
   homepage: "https://hanamirb.org"
   runtime_dependencies:
-    - ["rack", ">= 2.2.16"]
+    - ["rack", "~> 3.0", ">= 3.0.16"]
+    - ["rack-session", "~> 2.0"]
     - ["hanami-utils", "~> 3.1.0"]
     - ["dry-configurable", "~> 1.4"]
     - ["dry-core", "~> 1.0"]

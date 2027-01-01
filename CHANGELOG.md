@@ -10,9 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- Depend on the rack-session gem, which provides the session middleware for Hanami Action since Rack 3. (@timriley in #540)
+
 ### Deprecated
 
 ### Removed
+
+- Removed support for Rack 2. Rack 3 is now required. (@timriley in #540)
 
 ### Fixed
 

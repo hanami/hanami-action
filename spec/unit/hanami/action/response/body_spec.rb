@@ -12,7 +12,7 @@ RSpec.describe Hanami::Action::Response do
       it "buffers the body and sets a content-length" do
         response.body = "hello"
 
-        expect(response.to_a).to match [200, hash_including(rack_header("Content-Length") => "5"), ["hello"]]
+        expect(response.to_a).to match [200, hash_including("content-length" => "5"), ["hello"]]
       end
     end
 
@@ -40,27 +40,27 @@ RSpec.describe Hanami::Action::Response do
       it "sets no content-length, so the server sends the response in chunks" do
         response.body = stream
 
-        expect(response.to_a[1]).not_to have_key(rack_header("Content-Length"))
+        expect(response.to_a[1]).not_to have_key("content-length")
       end
 
       it "sets a content-length when the stream knows its length" do
         response.body = Hanami::Action::Stream.new(%w[a b], length: 2)
 
-        expect(response.to_a[1]).to include(rack_header("Content-Length") => "2")
+        expect(response.to_a[1]).to include("content-length" => "2")
       end
 
       it "clears a content-length left by the body it replaces" do
         response.body = "hello"
         response.body = stream
 
-        expect(response.to_a[1]).not_to have_key(rack_header("Content-Length"))
+        expect(response.to_a[1]).not_to have_key("content-length")
       end
 
       it "clears the content-length of a file it replaces" do
         response.unsafe_send_file("spec/support/fixtures/test.txt")
         response.body = stream
 
-        expect(response.to_a[1]).not_to have_key(rack_header("Content-Length"))
+        expect(response.to_a[1]).not_to have_key("content-length")
       end
 
       it "does not read the stream" do
@@ -119,7 +119,7 @@ RSpec.describe Hanami::Action::Response do
       response.body = "a"
       response.write("b")
 
-      expect(response.to_a).to match [200, hash_including(rack_header("Content-Length") => "2"), %w[a b]]
+      expect(response.to_a).to match [200, hash_including("content-length" => "2"), %w[a b]]
     end
 
     it "raises when the body is a stream, rather than buffering it" do
@@ -155,13 +155,13 @@ RSpec.describe Hanami::Action::Response do
     it "sets no content-length, so the server sends the response in chunks" do
       response.stream(%w[a b])
 
-      expect(response.to_a[1]).not_to have_key(rack_header("Content-Length"))
+      expect(response.to_a[1]).not_to have_key("content-length")
     end
 
     it "passes on a given length" do
       response.stream(%w[a b], length: 2)
 
-      expect(response.to_a[1]).to include(rack_header("Content-Length") => "2")
+      expect(response.to_a[1]).to include("content-length" => "2")
     end
 
     it "raises when given both an enumerable and a block" do

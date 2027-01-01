@@ -20,13 +20,8 @@ RSpec.describe "HTTP HEAD" do
 
     expect(response.status).to be(200)
     expect(response.body.to_s).to be_empty
-    expect(headers).to include([rack_header("Content-Type"), "application/octet-stream; charset=utf-8"])
-
-    # In Rack 2, the Content-Length header is inferred from the body, even for HEAD requests.
-    # In Rack 3, the Content-Length header is no longer automatically set.
-    content_length = Hanami::Action.rack_3? ? "0" : "5"
-
-    expect(headers).to include([rack_header("Content-Length"), content_length])
+    expect(headers).to include(["content-type", "application/octet-stream; charset=utf-8"])
+    expect(headers).to include(["content-length", "0"])
   end
 
   it "allows to bypass restriction on custom headers" do
@@ -36,11 +31,11 @@ RSpec.describe "HTTP HEAD" do
     expect(response.body).to   eq("")
 
     headers = response.headers.to_a
-    expect(headers).to include([rack_header("Last-Modified"), "Fri, 27 Nov 2015 13:32:36 GMT"])
-    expect(headers).to include([rack_header("X-Rate-Limit"), "4000"])
+    expect(headers).to include(["last-modified", "Fri, 27 Nov 2015 13:32:36 GMT"])
+    expect(headers).to include(["x-rate-limit", "4000"])
 
-    expect(headers).to_not include([rack_header("X-No-Pass"), "true"])
-    expect(headers).to_not include([rack_header("Content-Type"), "application/octet-stream; charset=utf-8"])
+    expect(headers).to_not include(["x-no-pass", "true"])
+    expect(headers).to_not include(["content-type", "application/octet-stream; charset=utf-8"])
   end
 
   HTTP_TEST_STATUSES_WITHOUT_BODY.each do |code|
@@ -51,14 +46,14 @@ RSpec.describe "HTTP HEAD" do
 
           expect(response.status).to           be(code)
           expect(response.body).to             eq("")
-          expect(response.headers.to_a).to_not include([rack_header("X-Frame-Options"), "DENY"])
+          expect(response.headers.to_a).to_not include(["x-frame-options", "DENY"])
         end
 
         it "doesn't send Content-Length header" do
           get "/code/#{code}"
 
           expect(response.status).to      be(code)
-          expect(response.headers).to_not have_key(rack_header("Content-Length"))
+          expect(response.headers).to_not have_key("content-length")
         end
       else
         it "does send body and default headers" do
@@ -66,14 +61,14 @@ RSpec.describe "HTTP HEAD" do
 
           expect(response.status).to           be(code)
           expect(response.body).to_not         be_empty
-          expect(response.headers.to_a).to_not include([rack_header("X-Frame-Options"), "DENY"])
+          expect(response.headers.to_a).to_not include(["x-frame-options", "DENY"])
         end
 
         it "does send Content-Length header" do
           get "/code/#{code}"
 
           expect(response.status).to      be(code)
-          expect(response.headers).to     have_key(rack_header("Content-Length"))
+          expect(response.headers).to     have_key("content-length")
         end
       end
 
@@ -81,63 +76,63 @@ RSpec.describe "HTTP HEAD" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Allow")]).to eq("GET, HEAD")
+        expect(response.headers["allow"]).to eq("GET, HEAD")
       end
 
       it "sends Content-Encoding header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Content-Encoding")]).to eq("identity")
+        expect(response.headers["content-encoding"]).to eq("identity")
       end
 
       it "sends Content-Language header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Content-Language")]).to eq("en")
+        expect(response.headers["content-language"]).to eq("en")
       end
 
       it "doesn't send Content-Length header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers.keys).to_not include(rack_header("Content-Length"))
+        expect(response.headers.keys).to_not include("content-length")
       end
 
       it "doesn't send Content-Type header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers.keys).to_not include(rack_header("Content-Type"))
+        expect(response.headers.keys).to_not include("content-type")
       end
 
       it "sends Content-Location header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Content-Location")]).to eq("relativeURI")
+        expect(response.headers["content-location"]).to eq("relativeURI")
       end
 
       it "sends Content-MD5 header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Content-MD5")]).to eq("c13367945d5d4c91047b3b50234aa7ab")
+        expect(response.headers["content-md5"]).to eq("c13367945d5d4c91047b3b50234aa7ab")
       end
 
       it "sends Expires header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Expires")]).to eq("Thu, 01 Dec 1994 16:00:00 GMT")
+        expect(response.headers["expires"]).to eq("Thu, 01 Dec 1994 16:00:00 GMT")
       end
 
       it "sends Last-Modified header" do
         get "/code/#{code}"
 
         expect(response.status).to be(code)
-        expect(response.headers[rack_header("Last-Modified")]).to eq("Wed, 21 Jan 2015 11:32:10 GMT")
+        expect(response.headers["last-modified"]).to eq("Wed, 21 Jan 2015 11:32:10 GMT")
       end
     end
   end

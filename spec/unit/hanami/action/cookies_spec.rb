@@ -7,12 +7,7 @@ RSpec.describe Hanami::Action do
       response = action.call("HTTP_COOKIE" => "foo=bar")
 
       expect(response.cookies).to include(foo: "bar")
-      expected_headers =
-        if Hanami::Action.rack_3?
-          {"content-type" => "application/octet-stream; charset=utf-8"}
-        else
-          {"Content-Length" => "3", "Content-Type" => "application/octet-stream; charset=utf-8"}
-        end
+      expected_headers = {"content-type" => "application/octet-stream; charset=utf-8"}
       expect(response.headers).to eq(expected_headers)
       expect(response.body).to    eq(["bar"])
     end
@@ -22,12 +17,7 @@ RSpec.describe Hanami::Action do
       response = action.call("HTTP_COOKIE" => "foo=bar")
 
       expect(response.cookies).to include(foo: "bar")
-      expected_headers =
-        if Hanami::Action.rack_3?
-          {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "foo=baz"}
-        else
-          {"Content-Length" => "3", "Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "foo=baz"}
-        end
+      expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "foo=baz"}
       expect(response.headers).to eq(expected_headers)
       expect(response.body).to    eq(["bar"])
     end
@@ -37,12 +27,7 @@ RSpec.describe Hanami::Action do
       response = action.call({})
 
       expect(response.body).to eq(["yo"])
-      expected_headers =
-        if Hanami::Action.rack_3?
-          {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "foo=yum%21"}
-        else
-          {"Content-Length" => "2", "Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "foo=yum%21"}
-        end
+      expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "foo=yum%21"}
       expect(response.headers).to eq(expected_headers)
     end
 
@@ -51,12 +36,7 @@ RSpec.describe Hanami::Action do
       action   = SetCookiesWithOptionsAction.new(expires: tomorrow)
       response = action.call({})
 
-      expected_headers =
-        if Hanami::Action.rack_3?
-          {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "kukki=yum%21; domain=hanamirb.org; path=/action; expires=#{tomorrow.httpdate}; secure; httponly"}
-        else
-          {"Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "kukki=yum%21; domain=hanamirb.org; path=/action; expires=#{tomorrow.httpdate}; secure; HttpOnly"}
-        end
+      expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "kukki=yum%21; domain=hanamirb.org; path=/action; expires=#{tomorrow.httpdate}; secure; httponly"}
       expect(response.headers).to eq(expected_headers)
     end
 
@@ -64,12 +44,7 @@ RSpec.describe Hanami::Action do
       action = RemoveCookiesAction.new
       response = action.call("HTTP_COOKIE" => "foo=bar;rm=me")
 
-      expected_headers =
-        if Hanami::Action.rack_3?
-          {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "rm=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT"}
-        else
-          {"Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "rm=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT"}
-        end
+      expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "rm=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT"}
       expect(response.headers).to eq(expected_headers)
     end
 
@@ -85,12 +60,7 @@ RSpec.describe Hanami::Action do
         action = GetDefaultCookiesAction.new
 
         response = action.call({})
-        expected_headers =
-          if Hanami::Action.rack_3?
-            {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "bar=foo; domain=hanamirb.org; path=/action; secure; httponly"}
-          else
-            {"Content-Length" => "0", "Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "bar=foo; domain=hanamirb.org; path=/action; secure; HttpOnly"}
-          end
+        expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "bar=foo; domain=hanamirb.org; path=/action; secure; httponly"}
         expect(response.headers).to eq(expected_headers)
       end
 
@@ -98,12 +68,7 @@ RSpec.describe Hanami::Action do
         action = GetOverwrittenCookiesAction.new
 
         response = action.call({})
-        expected_headers =
-          if Hanami::Action.rack_3?
-            {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "bar=foo; domain=hanamirb.com; path=/action"}
-          else
-            {"Content-Length" => "0", "Content-Type" => "application/octet-stream; charset=utf-8", "Set-Cookie" => "bar=foo; domain=hanamirb.com; path=/action"}
-          end
+        expected_headers = {"content-type" => "application/octet-stream; charset=utf-8", "set-cookie" => "bar=foo; domain=hanamirb.com; path=/action"}
         expect(response.headers).to eq(expected_headers)
       end
     end

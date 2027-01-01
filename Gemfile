@@ -12,10 +12,6 @@ unless ENV["CI"]
   gem "yard-junk"
 end
 
-if ENV["RACK_MATRIX_VALUE"]
-  gem "rack", ENV["RACK_MATRIX_VALUE"]
-end
-
 gem "hanami-utils", github: "hanami/utils", branch: "main"
 
 # Work around RDoc/JRuby incompatibiltiy: rdoc 8 depends on rbs 4, whose native C extension can't
@@ -34,7 +30,7 @@ group :test do
   gem "hanami-cli", github: "hanami/cli", branch: "main"
   gem "hanami-view", github: "hanami/view", branch: "main"
   gem "hanami", github: "hanami/hanami", branch: "main"
-  gem "rack-test", "~> 2.0"
+  gem "rack-test", "~> 2.1"
   gem "rspec", "~> 3.9"
   gem "slim"
 end
